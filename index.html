@@ -1,0 +1,433 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#fbf4fa">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Мой цикл">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-180.png">
+<title>Мой цикл и луна</title>
+<style>
+:root{--text:#4a4054;--muted:#8d8398;--line:#eee5f0;--mens:#f4a3b5;--pred:#fbd9e1;--foll:#cdeccf;--ovul:#f9d98a;--lut:#d9c9f0;--accent:#a67fcb;--ok:#2f9e6b;--bad:#d9822b}
+*{box-sizing:border-box}
+body{margin:0;font-family:Georgia,"Times New Roman",serif;background:linear-gradient(160deg,#fdf4f8,#f3effb 60%,#eef6fb);color:var(--text);min-height:100vh;padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)}
+.wrap{max-width:760px;margin:0 auto;padding:20px 14px 40px}
+h1{font-weight:400;font-size:1.6rem;text-align:center;margin:8px 0 18px}
+h2.t{margin:0 0 10px;font-size:1.15rem}
+.card{background:#fff;border-radius:20px;padding:18px;box-shadow:0 6px 24px rgba(150,120,180,.12);margin-bottom:16px}
+.nowtop{display:flex;gap:14px;align-items:center}
+.nowtop .big{font-size:3rem;line-height:1}
+.nowtop h2{margin:0 0 4px;font-size:1.3rem;font-weight:600}
+.muted{color:var(--muted);font-size:.92rem;margin:3px 0}
+.pill{display:inline-block;padding:3px 12px;border-radius:20px;font-size:.85rem;margin:2px 4px 2px 0}
+.facts{margin:12px 0 0;display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.facts div{background:#f8f4fb;border-radius:12px;padding:8px 12px;font-size:.88rem}
+.facts b{display:block;font-weight:600;font-size:.95rem}
+.rec{background:#f7f1fb;border-radius:14px;padding:10px 14px;font-size:.92rem;line-height:1.45;margin-top:8px}
+.rec b{display:block;font-size:.8rem;color:var(--accent);margin-bottom:2px}
+.warn{background:#fff4dc;color:#8a6414;border-radius:12px;padding:9px 12px;font-size:.9rem;margin-top:12px;line-height:1.4}
+.srow{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:11px 0;border-bottom:1px solid var(--line)}
+.srow small{display:block;color:var(--muted);font-size:.8rem}
+.srow strong{font-size:1.05rem;font-weight:600}
+.badge{font-size:.78rem;font-weight:700;white-space:nowrap}
+.ok{color:var(--ok)}.bad{color:var(--bad)}
+.bars{display:flex;gap:8px;align-items:flex-end;height:90px;margin-top:12px}
+.bars div{flex:1;text-align:center;font-size:.75rem;color:var(--muted)}
+.bars i{display:block;background:var(--lut);border-radius:6px 6px 0 0;margin-bottom:3px}
+.form{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.form label{display:flex;flex-direction:column;font-size:.82rem;color:var(--muted);gap:4px}
+.form input,.form select,select,input[type=text],input[type=password],input[type=date],input[type=number]{font:inherit;color:var(--text);padding:9px 10px;border:1px solid var(--line);border-radius:12px;background:#fdfbfe}
+.full{grid-column:1/-1}
+.btns{display:flex;gap:10px;grid-column:1/-1;flex-wrap:wrap}
+button{font:inherit;cursor:pointer;border:0;border-radius:12px;padding:10px 16px;transition:.2s}
+.primary{background:var(--accent);color:#fff;flex:1}
+.ghost{background:#f3edf7;color:var(--text)}
+.setb{display:block;width:100%;text-align:left;margin-top:8px}
+.msg{grid-column:1/-1;font-size:.85rem;border-radius:12px;padding:8px 12px;display:none;background:#fde5ea;color:#a03a52}
+.hist{list-style:none;padding:0;margin:14px 0 0}
+.hist li{display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid var(--line);font-size:.92rem}
+.hist button{padding:4px 10px;background:#f3edf7;font-size:.8rem}
+.nav{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+.nav button{background:#f3edf7;width:42px;height:42px;font-size:1.3rem;padding:0}
+.nav h2{margin:0;font-size:1.15rem;font-weight:600}
+.dow,.grid{display:grid;grid-template-columns:repeat(7,1fr);gap:5px}
+.dow div{text-align:center;font-size:.75rem;color:var(--muted);padding-bottom:4px}
+.grid{animation:slideIn .35s ease}.grid.back{animation-name:slideBack}
+@keyframes slideIn{from{opacity:0;transform:translateX(24px)}to{opacity:1;transform:none}}
+@keyframes slideBack{from{opacity:0;transform:translateX(-24px)}to{opacity:1;transform:none}}
+.day{aspect-ratio:1;border-radius:12px;position:relative;display:flex;align-items:center;justify-content:center;cursor:pointer;background:#f7f3f9;border:2px solid transparent;transition:transform .15s}
+.day:hover{transform:scale(1.06)}
+.day.empty{background:none;pointer-events:none}
+.day .moon{position:absolute;top:2px;right:3px;font-size:.62rem;line-height:1}
+.day .dot{position:absolute;bottom:3px;width:5px;height:5px;border-radius:50%;background:var(--text);opacity:.55}
+.mens{background:var(--mens)}.pred{background:var(--pred)}.foll{background:var(--foll)}.ovul{background:var(--ovul)}.lut{background:var(--lut)}
+.day.fert{border:2px dashed #e0a43c}
+.day.today{box-shadow:0 0 0 3px var(--text);font-weight:700}
+.legend{display:flex;flex-wrap:wrap;gap:10px 16px;margin-top:16px;font-size:.8rem;color:var(--muted)}
+.legend span{display:flex;align-items:center;gap:6px}
+.legend i{width:16px;height:16px;border-radius:5px;display:inline-block}
+.legend i.f{background:#fff;border:2px dashed #e0a43c}
+.overlay{position:fixed;inset:0;background:rgba(74,64,84,.35);display:none;align-items:center;justify-content:center;padding:16px;z-index:10}
+.overlay.open{display:flex;animation:fade .25s ease}
+.modal{background:#fff;border-radius:24px;max-width:440px;width:100%;padding:22px;animation:pop .3s ease;max-height:90vh;overflow:auto}
+@keyframes fade{from{opacity:0}to{opacity:1}}
+@keyframes pop{from{opacity:0;transform:scale(.92) translateY(10px)}to{opacity:1;transform:none}}
+.modal h3{margin:0 0 4px;font-size:1.2rem}
+.modal p{line-height:1.5;margin:10px 0}
+.modal .primary,.modal .ghost{width:100%;margin-top:10px}
+.modal textarea{width:100%;height:90px;font:12px monospace;border:1px solid var(--line);border-radius:12px;padding:8px}
+.dgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+.dgrid label{font-size:.78rem;color:var(--muted);display:flex;flex-direction:column;gap:3px}
+.lock{position:fixed;inset:0;background:linear-gradient(160deg,#fdf4f8,#f3effb);z-index:50;display:flex;align-items:center;justify-content:center}
+.lockbox{background:#fff;border-radius:24px;padding:26px;width:min(320px,90vw);text-align:center;box-shadow:0 6px 24px rgba(150,120,180,.2)}
+.lockbox input{width:100%;text-align:center;font-size:1.4rem;letter-spacing:.4em;margin:12px 0}
+.hide{display:none!important}
+@media(max-width:480px){.form{grid-template-columns:1fr}.nowtop .big{font-size:2.4rem}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="lock hide" id="lock"><div class="lockbox"><h2 style="margin:0">🌙 Введите PIN</h2><input id="pin" type="password" inputmode="numeric" maxlength="8" autocomplete="off"><div class="msg" id="lmsg" style="grid-column:auto"></div><button class="primary" id="unlock" style="width:100%">Открыть</button></div></div>
+<div class="wrap">
+  <h1>🌙 Мой цикл и луна</h1>
+  <div class="card" id="now"></div>
+
+  <div class="card">
+    <div class="nav">
+      <button id="prev" aria-label="Предыдущий месяц">‹</button>
+      <h2 id="title"></h2>
+      <button id="next" aria-label="Следующий месяц">›</button>
+    </div>
+    <div class="dow"><div>Пн</div><div>Вт</div><div>Ср</div><div>Чт</div><div>Пт</div><div>Сб</div><div>Вс</div></div>
+    <div class="grid" id="grid"></div>
+    <div class="legend">
+      <span><i style="background:var(--mens)"></i>Менструация</span>
+      <span><i style="background:var(--pred)"></i>Прогноз месячных</span>
+      <span><i style="background:var(--foll)"></i>Фолликулярная</span>
+      <span><i style="background:var(--ovul)"></i>Овуляция</span>
+      <span><i style="background:var(--lut)"></i>Лютеиновая</span>
+      <span><i class="f"></i>Фертильное окно</span>
+      <span><b style="width:6px;height:6px;border-radius:50%;background:var(--text);opacity:.55;display:inline-block"></b>Запись в дневнике</span>
+    </div>
+    <p class="muted" style="margin-top:12px">Нажмите на день, чтобы увидеть описание и записать самочувствие.</p>
+  </div>
+
+  <div class="card"><h2 class="t">Мои закономерности</h2><div id="ins"></div></div>
+  <div class="card"><h2 class="t">Мои циклы</h2><div id="stats"></div></div>
+
+  <div class="card" id="add">
+    <h2 class="t">Даты месячных</h2>
+    <div class="muted" style="margin-bottom:10px">Добавьте дату начала последних месячных. Чем больше прошлых дат (хотя бы 3-6), тем точнее программа сама посчитает длину цикла и прогноз.</div>
+    <div class="form">
+      <label>Первый день месячных<input type="date" id="sd"></label>
+      <label>Сколько дней шли<input type="number" id="sl" min="2" max="10" value="5"></label>
+      <div class="msg" id="msg"></div>
+      <div class="btns"><button class="primary" id="addb">Добавить</button></div>
+    </div>
+    <ul class="hist" id="hist"></ul>
+  </div>
+
+  <div class="card">
+    <h2 class="t">Настройки</h2>
+    <label class="muted" style="display:block">Цель
+      <select id="goal" style="width:100%;margin-top:4px"><option value="none">Просто слежу за циклом</option><option value="conceive">Хочу забеременеть</option><option value="avoid">Избегаю беременности</option></select></label>
+    <button class="ghost setb" id="bPin"></button>
+    <button class="ghost setb" id="bBackup">Резервная копия и восстановление</button>
+    <button class="ghost setb" id="bIcs">Напоминания в календарь телефона (.ics)</button>
+    <button class="ghost setb" id="bShare">Поделиться с партнёром</button>
+    <button class="ghost setb" id="reset">Сбросить всё</button>
+  </div>
+</div>
+<div class="overlay" id="ov"><div class="modal" id="modal"></div></div>
+
+<script>
+const DAY=864e5,SYN=29.530588853,REF=Date.UTC(2000,0,6,18,14);
+const MONTHS=["Январь","Февраль","Март","Апрель","Май","Июнь","Июль","Август","Сентябрь","Октябрь","Ноябрь","Декабрь"];
+const MOON=[["🌑","Новолуние"],["🌒","Растущий серп"],["🌓","Первая четверть"],["🌔","Растущая луна"],["🌕","Полнолуние"],["🌖","Убывающая луна"],["🌗","Последняя четверть"],["🌘","Убывающий серп"]];
+const PH={
+ mens:{name:"Менструальная фаза",cls:"mens",
+  body:"Эстроген и прогестерон на самом низком уровне, слизистая матки обновляется. Возможны слабость, тянущие ощущения и сонливость, организм теряет железо.",
+  recs:[["Питание","Железо и белок: мясо, гречка, чечевица, печень, зелень. Тёплая еда и достаточно воды."],["Активность","Прогулки, растяжка, йога. Тяжёлые тренировки можно перенести."],["Самочувствие","Больше сна и тепла. Если боль сильная и мешает жить, стоит показаться врачу."]]},
+ foll:{name:"Фолликулярная фаза",cls:"foll",
+  body:"Растёт эстрадиол, созревает фолликул. Обычно прибавляются бодрость, настроение и концентрация, кожа выглядит лучше.",
+  recs:[["Питание","Овощи, цельные злаки, белок, полезные жиры. Аппетит обычно умеренный."],["Активность","Лучшее время для силовых и интенсивных тренировок, организм восстанавливается быстро."],["Дела","Хорошо планировать важное, начинать новое, учиться и договариваться."]]},
+ ovul:{name:"Овуляция",cls:"ovul",
+  body:"Яйцеклетка выходит из фолликула, на пике лютеинизирующий гормон и эстрадиол. Часто много энергии и общительности, возможны лёгкие тянущие ощущения внизу живота и больше прозрачных выделений.",
+  recs:[["Зачатие","Вероятность зачатия самая высокая, она сохраняется ещё около суток."],["Активность","Пик сил, подойдут кардио и командные занятия."],["Дела","Удачный день для встреч, выступлений и важных разговоров."]]},
+ lut:{name:"Лютеиновая фаза",cls:"lut",
+  body:"Образуется жёлтое тело и растёт прогестерон, организм готовится к возможной беременности. Температура тела чуть выше, энергия постепенно снижается.",
+  recs:[["Питание","Сложные углеводы, магний (орехи, тёмный шоколад, бананы), меньше соли и кофеина."],["Активность","Умеренные нагрузки: плавание, пилатес, ходьба."],["Дела","Хорошо заканчивать начатое и наводить порядок, а новые большие решения можно отложить."]]},
+ late:{name:"Лютеиновая фаза (поздняя)",cls:"lut",
+  body:"Прогестерон и эстроген падают, если беременности нет. Это время ПМС: отёчность, раздражительность, тяга к сладкому, чувствительность груди, усталость.",
+  recs:[["Питание","Меньше соли, сахара и кофеина, больше магния и воды. Помогают небольшие частые приёмы пищи."],["Активность","Лёгкая йога, прогулки, растяжка. Не требуйте от себя рекордов."],["Самочувствие","Берегите сон и нервы, планируйте меньше нагрузки. Настроение скоро выровняется."]]}
+};
+const PHN={mens:"месячные",foll:"фолликулярная фаза",ovul:"овуляция",lut:"ранняя лютеиновая фаза",late:"поздняя лютеиновая фаза (ПМС)"};
+const KEY="cycleCalendarV2",XK="cycleExtraV1",$=id=>document.getElementById(id);
+let H=[],X={diary:{},lh:[],goal:"none",pin:""};
+try{H=JSON.parse(localStorage.getItem(KEY))||[]}catch(e){}
+try{X=Object.assign(X,JSON.parse(localStorage.getItem(XK))||{})}catch(e){}
+const dn=s=>{const[a,b,c]=s.split("-").map(Number);return Date.UTC(a,b-1,c)/DAY};
+const iso=n=>new Date(n*DAY).toISOString().slice(0,10);
+const now=new Date(),TODAY=Date.UTC(now.getFullYear(),now.getMonth(),now.getDate())/DAY;
+const fmt=(n,o)=>new Date(n*DAY).toLocaleDateString("ru-RU",Object.assign({timeZone:"UTC"},o||{day:"numeric",month:"long"}));
+const moonOf=n=>{const age=((((n*DAY+12*36e5)-REF)/DAY)%SYN+SYN)%SYN;return MOON[Math.floor(age/SYN*8+.5)%8]};
+const saveH=()=>{H.sort((a,b)=>dn(a.s)-dn(b.s));localStorage.setItem(KEY,JSON.stringify(H))};
+const saveX=()=>localStorage.setItem(XK,JSON.stringify(X));
+const mean=a=>a.reduce((x,y)=>x+y,0)/a.length;
+const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
+
+let ST;
+function stats(){
+  const D=H.map(x=>dn(x.s)),cyc=[];
+  for(let i=0;i<D.length-1;i++)cyc.push(D[i+1]-D[i]);
+  const rc=cyc.slice(-6),pl=H.slice(-6).map(x=>+x.l||5);
+  const avg=rc.length?Math.round(mean(rc)):28,plen=Math.round(mean(pl.length?pl:[5]));
+  const L=X.lh.map(dn).sort((a,b)=>a-b),obs={},lutObs=[];
+  for(let i=0;i<D.length;i++){
+    const end=i<D.length-1?D[i+1]:Infinity,ml=+H[i].l||5;
+    const t=L.find(t=>t>=D[i]+ml&&t<end&&t<D[i]+60);
+    if(t!==undefined){const od=t+1-D[i]+1;obs[i]=od;if(i<D.length-1)lutObs.push(end-D[i]-od)}
+  }
+  const lut=lutObs.length?clamp(Math.round(mean(lutObs)),10,16):14;
+  const last=D.length-1,exp=last>=0?D[last]+avg:0;
+  return{D,cyc,avg,plen,obs,lut,lutN:lutObs.length,delay:last>=0&&TODAY>exp?TODAY-exp:0,
+    stale:last>=0&&TODAY-D[last]>avg+45,min:rc.length?Math.min(...rc):null,max:rc.length?Math.max(...rc):null,
+    lastLen:cyc.length?cyc[cyc.length-1]:null};
+}
+const ovOf=(len,ml)=>Math.max(len-ST.lut,ml+1);
+
+function info(n){
+  const D=ST.D;if(!D.length||n<D[0])return null;
+  const L=D.length-1;
+  if(ST.stale&&n>=D[L]+ST.avg)return null;
+  let i=L;while(D[i]>n)i--;
+  let st=D[i],ml=+H[i].l||5,len,ov;
+  if(i<L){len=D[i+1]-st;ov=ST.obs[i]||ovOf(len,ml)}
+  else{
+    len=ST.avg;const exp=st+len;
+    if(ST.delay>0&&n>=exp&&n<=TODAY)return{cd:n-st+1,len,st,ml,ov:ovOf(len,ml),ph:"late",delay:n-exp+1,fert:false,future:false};
+    if(ST.delay>0&&n>TODAY){st=TODAY+1;ml=ST.plen;ov=ovOf(len,ml)}
+    else{const k=Math.floor((n-st)/len);if(k>0){st+=k*len;ml=ST.plen;ov=ovOf(len,ml)}else ov=ST.obs[L]||ovOf(len,ml)}
+  }
+  ov=Math.max(ov,ml+1);
+  const cd=n-st+1;
+  return{cd,len,ov,ml,st,ph:cd<=ml?"mens":cd<ov?"foll":cd===ov?"ovul":(cd>len-5?"late":"lut"),fert:cd>=ov-5&&cd<=ov+1,future:n>TODAY};
+}
+function chance(i){
+  if(i.ph==="mens")return"низкая";
+  const d=i.cd-i.ov;
+  return d>=-2&&d<=0?"высокая":(d>=-5&&d<=1)?"средняя":"низкая";
+}
+const recsHtml=p=>p.recs.map(r=>`<div class="rec"><b>${r[0]}</b>${r[1]}</div>`).join("");
+
+function renderNow(){
+  const mn=moonOf(TODAY),i=info(TODAY);
+  if(!i){
+    $("now").innerHTML=`<div class="nowtop"><div class="big">${mn[0]}</div><div><h2>Сегодня: ${mn[1]}</h2><p class="muted">${ST.stale?"Давно нет новых дат месячных. Добавьте последние, и прогноз обновится.":"Добавьте дату начала последних месячных, и программа сама определит фазу цикла и даст рекомендации."}</p><button class="primary" onclick="document.getElementById('add').scrollIntoView({behavior:'smooth'})">Добавить дату</button></div></div>`;
+    return;
+  }
+  const p=PH[i.ph],lutS=i.st+i.ov,lutE=i.st+i.len-1;
+  const nextStart=i.delay?TODAY+1:i.st+i.len;
+  let ovD=i.st+i.ov-1;if(ovD<TODAY)ovD=nextStart+ovOf(ST.avg,ST.plen)-1;
+  let g="";
+  if(X.goal==="conceive")g=i.fert?"Сейчас благоприятные дни для зачатия.":"Лучшие дни для попыток: "+fmt(ovD-5)+" - "+fmt(ovD+1)+".";
+  if(X.goal==="avoid")g=i.fert?"Сейчас фертильное окно: нужна надёжная контрацепция. Календарный метод сам по себе ненадёжен.":"Ближайшее фертильное окно: "+fmt(ovD-5)+" - "+fmt(ovD+1)+".";
+  $("now").innerHTML=`<div class="nowtop"><div class="big">${mn[0]}</div><div><h2>Сегодня: ${p.name}</h2>
+  <span class="pill ${p.cls}">День ${i.cd} из ${i.len}</span>${i.fert?'<span class="pill" style="border:2px dashed #e0a43c">фертильное окно</span>':""}
+  <p class="muted">Луна: ${mn[1]}</p></div></div>
+  ${i.delay?`<div class="warn">Задержка ${i.delay} дн. от ожидаемой даты.${i.delay>=5?" Если задержка больше 5-7 дней, сделайте тест на беременность, а при длительной задержке обратитесь к врачу.":" Цикл мог просто сдвинуться, прогноз подстроен."}</div>`:""}
+  ${g?`<div class="warn" style="background:#f3edf7;color:var(--text)">${g}</div>`:""}
+  <div class="facts">
+   <div>Вероятность зачатия<b>${chance(i)}</b></div>
+   <div>Овуляция<b>${i.ph==="ovul"?"сегодня":fmt(ovD)}</b></div>
+   <div>Лютеиновая фаза (≈${ST.lut} дн.)<b>${fmt(lutS)} - ${fmt(lutE)}</b></div>
+   <div>Следующие месячные<b>${i.delay?"со дня на день":fmt(nextStart)}</b></div>
+  </div>
+  <p class="muted" style="margin-top:12px">${p.body}</p>${recsHtml(p)}`;
+}
+
+function renderStats(){
+  const s=ST;let h="";
+  const row=(a,b,c,d)=>`<div class="srow"><div>${a}<strong>${b}</strong>${d?`<small>${d}</small>`:""}</div>${c}</div>`;
+  const B=(t,ok)=>`<span class="badge ${ok?"ok":"bad"}">${ok?"✔":"⚠"} ${t}</span>`;
+  if(s.lastLen!==null){
+    const okl=s.lastLen>=21&&s.lastLen<=35,sp=s.max-s.min,reg=sp<=7;
+    h+=row("Длина предыдущего цикла",s.lastLen+" дн.",B(okl?"НОРМА":"НЕТИПИЧНО",okl));
+    h+=row("Колебания длины цикла",s.min===s.max?s.min+" дн.":s.min+"-"+s.max+" дн.",B(reg?"НОРМА":"НЕРЕГУЛЯРНЫЙ",reg),reg?"":"При нерегулярном цикле даты овуляции приблизительные");
+    h+=row("Средний цикл для прогноза",s.avg+" дн.","","Считается автоматически по последним циклам");
+  }else h+=`<div class="muted">Нужно минимум две даты месячных, чтобы посчитать длину цикла. Пока для прогноза берётся 28 дней.</div>`;
+  if(H.length){const ok=s.plen>=2&&s.plen<=8;h+=row("Средняя длина месячных",s.plen+" дн.",B(ok?"НОРМА":"НЕТИПИЧНО",ok))}
+  h+=row("Лютеиновая фаза",s.lut+" дн.","",s.lutN?"Посчитана по вашим тестам на овуляцию ("+s.lutN+")":"Оценка по умолчанию. Отметьте положительные тесты на овуляцию в дневнике, и программа найдёт вашу настоящую");
+  const c=s.cyc.slice(-6);
+  if(c.length){const m=Math.max(...c);h+='<div class="bars">'+c.map(v=>`<div><i style="height:${Math.round(v/m*64)}px"></i>${v}</div>`).join("")+"</div><div class='muted'>Длина последних циклов, дней</div>"}
+  $("stats").innerHTML=h;
+}
+function renderIns(){
+  const ent=Object.entries(X.diary),by={};
+  ent.forEach(([d,v])=>{const i=info(dn(d));if(i)(by[i.ph]=by[i.ph]||[]).push(v)});
+  if(ent.length<7){$("ins").innerHTML=`<p class="muted">Записей в дневнике: ${ent.length}. Нажмите на день в календаре и отметьте настроение, боль, сон и энергию. После 7 записей здесь появятся закономерности по фазам цикла.</p>`;return}
+  const M=[["mood","Настроение"],["pain","Боль"],["sleep","Сон"],["energy","Энергия"]];let h="";
+  M.forEach(([k,n])=>{
+    const a=Object.keys(by).map(ph=>{const v=by[ph].map(x=>x[k]).filter(Boolean);return v.length>=2?[ph,mean(v)]:null}).filter(Boolean);
+    if(a.length<2)return;a.sort((x,y)=>y[1]-x[1]);
+    const hi=a[0],lo=a[a.length-1];if(hi[1]-lo[1]<.5)return;
+    h+=`<div class="rec"><b>${n}</b>Выше всего: ${PHN[hi[0]]} (${hi[1].toFixed(1)} из 5). Ниже всего: ${PHN[lo[0]]} (${lo[1].toFixed(1)}).</div>`;
+  });
+  const notes=Object.entries(by).map(([ph,v])=>[ph,v.length]);
+  $("ins").innerHTML=(h||'<p class="muted">Пока закономерностей не видно, нужно больше записей в разных фазах.</p>')+`<p class="muted" style="margin-top:10px">Записей: ${ent.length}. Чем их больше, тем точнее выводы.</p>`;
+}
+function renderHist(){
+  $("hist").innerHTML=[...H].reverse().map(x=>{
+    const i=H.indexOf(x),nx=H[i+1],c=nx?dn(nx.s)-dn(x.s):null;
+    return`<li><span>${fmt(dn(x.s),{day:"numeric",month:"long",year:"numeric"})}, ${x.l} дн.${c?` · цикл ${c} дн.`:""}</span><button data-i="${i}">Удалить</button></li>`}).join("");
+}
+let view=new Date(now.getFullYear(),now.getMonth(),1);
+function render(back){
+  const y=view.getFullYear(),m=view.getMonth();
+  $("title").textContent=MONTHS[m]+" "+y;
+  const g=$("grid");g.className="grid"+(back?" back":"");void g.offsetWidth;
+  const first=(new Date(y,m,1).getDay()+6)%7,cnt=new Date(y,m+1,0).getDate();
+  let h="";for(let k=0;k<first;k++)h+='<div class="day empty"></div>';
+  for(let d=1;d<=cnt;d++){
+    const n=Date.UTC(y,m,d)/DAY,i=info(n);
+    let c="";if(i){c=(i.ph==="mens"&&i.future)?"pred":PH[i.ph].cls;if(i.fert)c+=" fert"}
+    if(n===TODAY)c+=" today";
+    h+=`<div class="day ${c}" data-n="${n}">${d}<span class="moon">${moonOf(n)[0]}</span>${X.diary[iso(n)]||X.lh.includes(iso(n))?'<span class="dot"></span>':""}</div>`;
+  }
+  g.innerHTML=h;
+}
+function all(){
+  ST=stats();renderNow();renderIns();renderStats();renderHist();render();
+  $("goal").value=X.goal;$("bPin").textContent=X.pin?"Убрать PIN-код":"Установить PIN-код";
+}
+const openM=h=>{$("modal").innerHTML=h;$("ov").classList.add("open")};
+const closeM=()=>$("ov").classList.remove("open");
+const wireClose=()=>{const c=$("close");if(c)c.onclick=closeM};
+$("ov").onclick=e=>{if(e.target.id==="ov")closeM()};
+
+const sel=(id,v)=>`<select id="${id}">`+["","1","2","3","4","5"].map(o=>`<option value="${o}"${String(v||"")===o?" selected":""}>${o||"-"}</option>`).join("")+"</select>";
+$("grid").onclick=e=>{
+  const el=e.target.closest(".day");if(!el||el.classList.contains("empty"))return;
+  const n=+el.dataset.n,mn=moonOf(n),i=info(n),key=iso(n),dg=X.diary[key]||{};
+  let h=`<h3>${fmt(n,{day:"numeric",month:"long",year:"numeric"})}</h3><div class="muted">${mn[0]} ${mn[1]}</div>`;
+  if(i){const p=PH[i.ph];
+    h+=`<div class="muted">День ${i.cd} из ${i.len}${i.delay?`, задержка ${i.delay} дн.`:""}</div><span class="pill ${p.cls}" style="margin-top:8px">${p.name}</span>
+    ${i.fert?'<span class="pill" style="border:2px dashed #e0a43c">фертильное окно</span>':""}
+    <div class="muted">Вероятность зачатия: <b>${chance(i)}</b></div><p>${p.body}</p>${recsHtml(p)}`;
+  }else h+=`<p>Для этой даты нет данных о цикле.</p>`;
+  if(n<=TODAY){
+    h+=`<h3 style="margin-top:18px">Как вы себя чувствуете</h3><div class="dgrid">
+    <label>Настроение (5 - отличное)${sel("dm",dg.mood)}</label><label>Боль (5 - сильная)${sel("dp",dg.pain)}</label>
+    <label>Сон (5 - отличный)${sel("ds",dg.sleep)}</label><label>Энергия (5 - много)${sel("de",dg.energy)}</label></div>
+    <input type="text" id="dt" placeholder="Заметка" value="${(dg.note||"").replace(/"/g,"&quot;")}" style="width:100%;margin-top:8px">
+    <label class="muted" style="display:flex;gap:8px;margin-top:10px;align-items:center"><input type="checkbox" id="dl"${X.lh.includes(key)?" checked":""}> Положительный тест на овуляцию</label>
+    <button class="primary" id="dsave">Сохранить запись</button>`;
+  }
+  h+='<button class="ghost" id="close">Закрыть</button>';
+  openM(h);wireClose();
+  if($("dsave"))$("dsave").onclick=()=>{
+    const v={mood:+$("dm").value||0,pain:+$("dp").value||0,sleep:+$("ds").value||0,energy:+$("de").value||0,note:$("dt").value.trim()};
+    if(v.mood||v.pain||v.sleep||v.energy||v.note)X.diary[key]=v;else delete X.diary[key];
+    const has=X.lh.includes(key);if($("dl").checked&&!has)X.lh.push(key);if(!$("dl").checked&&has)X.lh=X.lh.filter(x=>x!==key);
+    saveX();all();closeM();
+  };
+};
+
+const msg=t=>{const e=$("msg");e.textContent=t;e.style.display=t?"block":"none"};
+$("addb").onclick=()=>{
+  const s=$("sd").value,l=+$("sl").value;
+  if(!s)return msg("Выберите дату первого дня месячных.");
+  if(dn(s)>TODAY)return msg("Дата не может быть в будущем.");
+  if(l<2||l>10)return msg("Длительность месячных: от 2 до 10 дней.");
+  if(H.some(x=>Math.abs(dn(x.s)-dn(s))<15))return msg("Рядом уже есть дата месячных (меньше 15 дней). Удалите её или выберите другую.");
+  msg("");H.push({s,l});saveH();$("sd").value="";all();
+};
+$("hist").onclick=e=>{const b=e.target.closest("button");if(!b)return;H.splice(+b.dataset.i,1);saveH();all()};
+$("prev").onclick=()=>{view.setMonth(view.getMonth()-1);render(true)};
+$("next").onclick=()=>{view.setMonth(view.getMonth()+1);render()};
+$("goal").onchange=()=>{X.goal=$("goal").value;saveX();renderNow()};
+$("reset").onclick=()=>{if(confirm("Удалить все данные: даты, дневник, настройки?")){H=[];X={diary:{},lh:[],goal:"none",pin:""};localStorage.removeItem(KEY);localStorage.removeItem(XK);all()}};
+
+const copyFrom=(btn,ta)=>{const t=$(ta);t.select();
+  (navigator.clipboard?navigator.clipboard.writeText(t.value):Promise.reject()).catch(()=>document.execCommand("copy")).then(()=>btn.textContent="Скопировано ✔")};
+const dl=(name,text,type)=>{const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),3000)};
+
+/* резервная копия */
+const bk=()=>btoa(unescape(encodeURIComponent(JSON.stringify({v:2,h:H,x:X}))));
+function restore(txt){
+  try{
+    txt=txt.trim();let o;
+    try{o=JSON.parse(txt)}catch(e){o=JSON.parse(decodeURIComponent(escape(atob(txt))))}
+    if(!o||!Array.isArray(o.h)||!o.h.every(x=>/^\d{4}-\d{2}-\d{2}$/.test(x.s)))throw 0;
+    H=o.h.map(x=>({s:x.s,l:clamp(+x.l||5,2,10)}));
+    X=Object.assign({diary:{},lh:[],goal:"none",pin:X.pin},o.x||{});X.pin=X.pin||"";
+    saveH();saveX();all();return true;
+  }catch(e){return false}
+}
+$("bBackup").onclick=()=>{
+  openM(`<h3>Резервная копия</h3><p class="muted">Скопируйте код или сохраните файл и храните в надёжном месте (заметки, почта, облако). Если данные пропадут, их можно вернуть.</p>
+  <textarea id="bk" readonly>${bk()}</textarea><button class="primary" id="bcopy">Скопировать код</button><button class="ghost" id="bfile">Сохранить файлом</button>
+  <h3 style="margin-top:18px">Восстановить</h3><textarea id="rs" placeholder="Вставьте код или выберите файл"></textarea>
+  <input type="file" id="rf" accept=".json,.txt" style="margin-top:8px"><div class="msg" id="rmsg" style="grid-column:auto"></div>
+  <button class="primary" id="rbtn">Восстановить</button><button class="ghost" id="close">Закрыть</button>`);
+  wireClose();$("bcopy").onclick=()=>copyFrom($("bcopy"),"bk");
+  $("bfile").onclick=()=>dl("cycle-backup.json",JSON.stringify({v:2,h:H,x:X}),"application/json");
+  $("rf").onchange=e=>{const f=e.target.files[0];if(f){const r=new FileReader();r.onload=()=>{$("rs").value=r.result};r.readAsText(f)}};
+  $("rbtn").onclick=()=>{
+    if(!$("rs").value.trim())return;
+    if(!confirm("Текущие данные будут заменены. Продолжить?"))return;
+    if(restore($("rs").value))closeM();else{$("rmsg").textContent="Не получилось прочитать. Проверьте код или файл.";$("rmsg").style.display="block"}
+  };
+};
+
+/* напоминания .ics */
+$("bIcs").onclick=()=>{
+  if(!ST.D.length)return openM('<p>Сначала добавьте даты месячных.</p><button class="ghost" id="close">Закрыть</button>'),wireClose();
+  const L=ST.D.length-1,ev=[],avg=ST.avg;
+  const add=(d,t,desc)=>{if(d>=TODAY&&!ev.some(e=>e.d===d&&e.t===t))ev.push({d,t,desc})};
+  add(ST.D[L]+(ST.obs[L]||ovOf(avg,+H[L].l||5))-1,"Овуляция","Фертильное окно, вероятность зачатия высокая");
+  add(ST.D[L]+avg-5,"Возможное начало ПМС","Берегите силы, больше сна и магния");
+  const s0=ST.delay>0?TODAY+1:ST.D[L]+avg;
+  for(let k=0;k<6;k++){const s=s0+k*avg;
+    add(s,"Месячные (прогноз)","Ожидаемое начало месячных");
+    add(s+ovOf(avg,ST.plen)-1,"Овуляция","Фертильное окно, вероятность зачатия высокая");
+    add(s+avg-5,"Возможное начало ПМС","Берегите силы, больше сна и магния");}
+  const f=n=>iso(n).replace(/-/g,""),stamp=new Date().toISOString().replace(/[-:]/g,"").slice(0,15)+"Z";
+  const t=["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//Cycle//RU","CALSCALE:GREGORIAN"];
+  ev.sort((a,b)=>a.d-b.d).forEach((e,i)=>t.push("BEGIN:VEVENT","UID:cycle-"+e.d+"-"+i+"@local","DTSTAMP:"+stamp,"DTSTART;VALUE=DATE:"+f(e.d),"DTEND;VALUE=DATE:"+f(e.d+1),"SUMMARY:"+e.t,"DESCRIPTION:"+e.desc,"BEGIN:VALARM","ACTION:DISPLAY","DESCRIPTION:"+e.t,"TRIGGER:-PT15H","END:VALARM","END:VEVENT"));
+  t.push("END:VCALENDAR");
+  dl("cycle-reminders.ics",t.join("\r\n"),"text/calendar");
+};
+
+/* PIN */
+const hp=p=>{let h=5381;const s="cyc"+p;for(let i=0;i<s.length;i++)h=((h<<5)+h+s.charCodeAt(i))|0;return String(h)};
+$("bPin").onclick=()=>{
+  if(X.pin){if(confirm("Убрать PIN-код?")){X.pin="";saveX();all()}return}
+  openM(`<h3>Новый PIN-код</h3><p class="muted">От 4 до 8 цифр. Он защищает вход в приложение на этом телефоне от случайных глаз. Если забудете, придётся сбросить данные.</p>
+  <input type="password" id="np" inputmode="numeric" maxlength="8" style="width:100%"><div class="msg" id="pmsg" style="grid-column:auto"></div>
+  <button class="primary" id="psave">Сохранить</button><button class="ghost" id="close">Закрыть</button>`);
+  wireClose();
+  $("psave").onclick=()=>{const v=$("np").value;if(!/^\d{4,8}$/.test(v)){$("pmsg").textContent="Нужно от 4 до 8 цифр.";$("pmsg").style.display="block";return}
+    X.pin=hp(v);saveX();all();closeM()};
+};
+$("unlock").onclick=()=>{if(hp($("pin").value)===X.pin){$("lock").classList.add("hide");$("pin").value=""}else{$("lmsg").textContent="Неверный PIN.";$("lmsg").style.display="block"}};
+$("pin").onkeydown=e=>{if(e.key==="Enter")$("unlock").click()};
+if(X.pin)$("lock").classList.remove("hide");
+
+/* партнёр */
+$("bShare").onclick=()=>{
+  if(!H.length)return openM('<p>Сначала добавьте хотя бы одну дату месячных.</p><button class="ghost" id="close">Закрыть</button>'),wireClose();
+  const code=btoa(JSON.stringify({v:1,h:H,lut:ST.lut}));
+  const web=/^https?:/.test(location.protocol),link=web?location.href.replace(/[^\/]*$/,"")+"partner.html#d="+encodeURIComponent(code):"";
+  openM(`<h3>Поделиться с партнёром</h3><p class="muted">Партнёр увидит только даты месячных и подсказки, без дневника. ${web?"Отправьте ему ссылку, она откроет его версию сразу с данными.":"Скопируйте код и отправьте ему, он вставит его в свою версию."} После новых дат отправьте заново. Отправляйте только лично.</p>
+  <textarea id="cd" readonly>${web?link:code}</textarea><button class="primary" id="ccopy">Скопировать ${web?"ссылку":"код"}</button><button class="ghost" id="close">Закрыть</button>`);
+  wireClose();$("ccopy").onclick=()=>copyFrom($("ccopy"),"cd");
+};
+all();
+if("serviceWorker" in navigator&&/^https?:/.test(location.protocol))navigator.serviceWorker.register("sw.js").catch(()=>{});
+</script>
+</body>
+</html>
