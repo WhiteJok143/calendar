@@ -96,6 +96,10 @@ button{font:inherit;cursor:pointer;border:0;border-radius:12px;padding:10px 16px
 .opt.sel{border-color:var(--accent);background:#f1e9fa}
 details{margin-top:10px}summary{cursor:pointer;color:var(--accent);font-size:.92rem}
 .hadd{display:flex;gap:8px;align-items:center}.hadd input[type=date]{flex:1;min-width:0}.hadd input[type=number]{width:60px}
+.notetext{white-space:pre-wrap;word-break:break-word;font-size:1.05rem;line-height:1.65;background:#fbf8fd;border-radius:14px;padding:14px;max-height:55vh;overflow:auto}
+.nta{width:100%;height:240px;font:inherit;font-size:1.02rem;line-height:1.5;padding:12px;border:1px solid var(--line);border-radius:14px;resize:vertical;color:var(--text)}
+.nl{list-style:none;padding:0;margin:0}.nl li{padding:12px 0;border-bottom:1px solid var(--line);cursor:pointer}
+.nl li b{display:block;font-size:.85rem;color:var(--accent)}.nl li span{font-size:.92rem}
 .hide{display:none!important}
 @media(max-width:480px){.form{grid-template-columns:1fr}.nowtop .big{font-size:2.4rem}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
@@ -138,6 +142,7 @@ details{margin-top:10px}summary{cursor:pointer;color:var(--accent);font-size:.92
     <div class="shead"><h3>Профиль</h3><button class="x" id="setClose" aria-label="Закрыть">✕</button></div>
     <button class="mrow" id="rGoal"><span>Цель</span><em id="goalV"></em><i>›</i></button>
     <button class="mrow" id="rHist"><span>История месячных</span><i>›</i></button>
+    <button class="mrow" id="rNotes"><span>Заметки</span><em id="notesV"></em><i>›</i></button>
     <button class="mrow" id="bPin"><span>PIN-код</span><em id="pinV"></em><i>›</i></button>
     <button class="mrow" id="bBackup"><span>Резервная копия</span><i>›</i></button>
     <button class="mrow" id="bIcs"><span>Напоминания в календарь</span><i>›</i></button>
@@ -150,6 +155,10 @@ details{margin-top:10px}summary{cursor:pointer;color:var(--accent);font-size:.92
     <button class="opt" data-g="conceive">Хочу забеременеть</button>
     <button class="opt" data-g="avoid">Избегаю беременности</button>
   </div>
+  <div id="vNotes" class="hide">
+    <div class="shead"><button class="x" data-back aria-label="Назад">‹</button><h3>Заметки</h3><span style="width:36px"></span></div>
+    <ul class="nl" id="nlist"></ul>
+  </div>
   <div id="vHist" class="hide">
     <div class="shead"><button class="x" data-back aria-label="Назад">‹</button><h3>История месячных</h3><span style="width:36px"></span></div>
     <div class="hadd"><input type="date" id="hd"><input type="number" id="hl" min="1" max="10" value="5" aria-label="Дней"><span class="muted">дн.</span><button class="primary" id="hadd" style="flex:none;padding:10px 14px">Добавить</button></div>
@@ -158,6 +167,7 @@ details{margin-top:10px}summary{cursor:pointer;color:var(--accent);font-size:.92
   </div>
 </div></div>
 <div class="overlay" id="ov"><div class="modal" id="modal"></div></div>
+<div class="overlay" id="nov"><div class="modal" id="nbox"></div></div>
 
 <script>
 const DAY=864e5,SYN=29.530588853,REF=Date.UTC(2000,0,6,18,14);
@@ -333,20 +343,48 @@ function render(back){
   g.innerHTML=h;
 }
 function all(){
-  ST=stats();renderNow();renderIns();renderStats();renderHist();render();
+  ST=stats();renderNotes();renderNow();renderIns();renderStats();renderHist();render();
   renderGoal();$("pinV").textContent=X.pin?"включён":"выключен";
 }
 const openM=h=>{$("modal").innerHTML=h;$("ov").classList.add("open")};
 const closeM=()=>$("ov").classList.remove("open");
 const wireClose=()=>{const c=$("close");if(c)c.onclick=closeM};
 $("ov").onclick=e=>{if(e.target.id==="ov")closeM()};
-const setView=v=>{$("vMenu").classList.toggle("hide",v!=="m");$("vGoal").classList.toggle("hide",v!=="g");$("vHist").classList.toggle("hide",v!=="h")};
+const setView=v=>{$("vMenu").classList.toggle("hide",v!=="m");$("vGoal").classList.toggle("hide",v!=="g");$("vHist").classList.toggle("hide",v!=="h");$("vNotes").classList.toggle("hide",v!=="n")};
 const setOpen=o=>{if(o)setView("m");$("setOv").classList.toggle("open",o)};
 $("prof").onclick=()=>setOpen(true);$("setClose").onclick=()=>setOpen(false);
-$("rGoal").onclick=()=>setView("g");$("rHist").onclick=()=>setView("h");
+$("rGoal").onclick=()=>setView("g");$("rHist").onclick=()=>setView("h");$("rNotes").onclick=()=>setView("n");
 document.querySelectorAll("[data-back]").forEach(b=>b.onclick=()=>setView("m"));
 $("setOv").onclick=e=>{if(e.target.id==="setOv")setOpen(false)};
 
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const closeN=()=>$("nov").classList.remove("open");
+$("nov").onclick=e=>{if(e.target.id==="nov")closeN()};
+function setNote(key,text){
+  const cur=X.diary[key]||{mood:0,pain:0,sleep:0,energy:0};cur.note=text;
+  if(!cur.mood&&!cur.pain&&!cur.sleep&&!cur.energy&&!cur.note)delete X.diary[key];else X.diary[key]=cur;
+  saveX();all();
+  const b=$("dnote");if(b)b.textContent=text?"📝 Открыть заметку":"📝 Добавить заметку";
+}
+function openNote(key,edit){
+  const note=(X.diary[key]||{}).note||"",dt=fmt(dn(key),{day:"numeric",month:"long",year:"numeric"});
+  const head=`<div class="shead"><h3>Заметка</h3><button class="x" id="nx" aria-label="Закрыть">✕</button></div><div class="muted" style="margin-bottom:10px">${dt}</div>`;
+  if(note&&!edit){
+    $("nbox").innerHTML=head+`<div class="notetext">${esc(note)}</div><button class="primary" id="ned">Редактировать</button>`;
+    $("ned").onclick=()=>openNote(key,true);
+  }else{
+    $("nbox").innerHTML=head+`<textarea id="nta" class="nta" placeholder="Напишите заметку">${esc(note)}</textarea><button class="primary" id="nsv">Сохранить</button>${note?'<button class="ghost" id="ndl">Удалить заметку</button>':""}`;
+    $("nsv").onclick=()=>{const t=$("nta").value.trim();setNote(key,t);if(t)openNote(key);else closeN()};
+    if($("ndl"))$("ndl").onclick=()=>{if(confirm("Удалить заметку?")){setNote(key,"");closeN()}};
+  }
+  $("nx").onclick=closeN;$("nov").classList.add("open");
+}
+function renderNotes(){
+  const ks=Object.keys(X.diary).filter(k=>X.diary[k].note).sort().reverse();
+  $("notesV").textContent=ks.length||"";
+  $("nlist").innerHTML=ks.length?ks.map(k=>`<li data-k="${k}"><b>${fmt(dn(k),{day:"numeric",month:"long",year:"numeric"})}</b><span>${esc(X.diary[k].note.slice(0,70))}</span></li>`).join(""):'<li class="muted">Пока нет заметок.</li>';
+}
+$("nlist").onclick=e=>{const li=e.target.closest("li[data-k]");if(li)openNote(li.dataset.k)};
 const sel=(id,v)=>`<select id="${id}">`+["","1","2","3","4","5"].map(o=>`<option value="${o}"${String(v||"")===o?" selected":""}>${o||"-"}</option>`).join("")+"</select>";
 $("grid").onclick=e=>{
   const el=e.target.closest(".day");if(!el||el.classList.contains("empty"))return;
@@ -370,7 +408,7 @@ $("grid").onclick=e=>{
     h+=`<h3 style="margin-top:18px">Как вы себя чувствуете</h3><div class="dgrid">
     <label>Настроение (5 - отличное)${sel("dm",dg.mood)}</label><label>Боль (5 - сильная)${sel("dp",dg.pain)}</label>
     <label>Сон (5 - отличный)${sel("ds",dg.sleep)}</label><label>Энергия (5 - много)${sel("de",dg.energy)}</label></div>
-    <input type="text" id="dt" placeholder="Заметка" value="${(dg.note||"").replace(/"/g,"&quot;")}" style="width:100%;margin-top:8px">
+    <button class="ghost" id="dnote" style="width:100%;margin-top:10px">${dg.note?"📝 Открыть заметку":"📝 Добавить заметку"}</button>
     <label class="muted" style="display:flex;gap:8px;margin-top:10px;align-items:center"><input type="checkbox" id="dl"${X.lh.includes(key)?" checked":""}> Положительный тест на овуляцию</label>
     <label class="muted" style="display:flex;gap:8px;margin-top:8px;align-items:center"><input type="checkbox" id="dx"${X.sex[key]?" checked":""}> Был секс</label>
     <label class="muted" style="display:flex;gap:8px;margin:6px 0 0 24px;align-items:center"><input type="checkbox" id="dxp"${X.sex[key]&&X.sex[key].np?" checked":""}${X.sex[key]?"":" disabled"}> Без контрацепции</label>
@@ -378,12 +416,13 @@ $("grid").onclick=e=>{
   }
   h+='<button class="ghost" id="close">Закрыть</button>';
   openM(h);wireClose();
+  if($("dnote"))$("dnote").onclick=()=>openNote(key);
   if($("pst"))$("pst").onclick=()=>{H.push({s:key,l:ST.plen||5});saveH();all();closeM()};
   if($("pdel"))$("pdel").onclick=()=>{H.splice(si,1);saveH();all();closeM()};
   if($("pend"))$("pend").onclick=()=>{H[pk].l=clamp(n-dn(H[pk].s)+1,1,10);saveH();all();closeM()};
   if($("dx"))$("dx").onchange=()=>{$("dxp").disabled=!$("dx").checked;if(!$("dx").checked)$("dxp").checked=false};
   if($("dsave"))$("dsave").onclick=()=>{
-    const v={mood:+$("dm").value||0,pain:+$("dp").value||0,sleep:+$("ds").value||0,energy:+$("de").value||0,note:$("dt").value.trim()};
+    const v={mood:+$("dm").value||0,pain:+$("dp").value||0,sleep:+$("ds").value||0,energy:+$("de").value||0,note:(X.diary[key]||{}).note||""};
     if(v.mood||v.pain||v.sleep||v.energy||v.note)X.diary[key]=v;else delete X.diary[key];
     const has=X.lh.includes(key);if($("dl").checked&&!has)X.lh.push(key);if(!$("dl").checked&&has)X.lh=X.lh.filter(x=>x!==key);
     if($("dx").checked)X.sex[key]={np:$("dxp").checked};else delete X.sex[key];
