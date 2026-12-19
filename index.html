@@ -192,21 +192,27 @@ const saveX=()=>localStorage.setItem(XK,JSON.stringify(X));
 const mean=a=>a.reduce((x,y)=>x+y,0)/a.length;
 const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
 
+function merged(){
+  const M=[];
+  H.forEach(x=>{const s=dn(x.s),l=+x.l||5,e=s+l-1,p=M[M.length-1];
+    if(p&&s-p.s<15){p.e=Math.max(p.e,e);p.l=p.e-p.s+1}else M.push({s,l,e})});
+  return M;
+}
 let ST;
 function stats(){
-  const D=H.map(x=>dn(x.s)),cyc=[];
+  const M=merged(),D=M.map(x=>x.s),cyc=[];
   for(let i=0;i<D.length-1;i++)cyc.push(D[i+1]-D[i]);
-  const rc=cyc.slice(-6),pl=H.slice(-6).map(x=>+x.l||5);
+  const rc=cyc.slice(-6),pl=M.slice(-6).map(x=>x.l);
   const avg=rc.length?Math.round(mean(rc)):28,plen=Math.round(mean(pl.length?pl:[5]));
   const L=X.lh.map(dn).sort((a,b)=>a-b),obs={},lutObs=[];
   for(let i=0;i<D.length;i++){
-    const end=i<D.length-1?D[i+1]:Infinity,ml=+H[i].l||5;
+    const end=i<D.length-1?D[i+1]:Infinity,ml=M[i].l;
     const t=L.find(t=>t>=D[i]+ml&&t<end&&t<D[i]+60);
     if(t!==undefined){const od=t+1-D[i]+1;obs[i]=od;if(i<D.length-1)lutObs.push(end-D[i]-od)}
   }
   const lut=lutObs.length?clamp(Math.round(mean(lutObs)),10,16):14;
   const last=D.length-1,exp=last>=0?D[last]+avg:0;
-  return{D,cyc,avg,plen,obs,lut,lutN:lutObs.length,delay:last>=0&&TODAY>exp?TODAY-exp:0,
+  return{D,M,cyc,avg,plen,obs,lut,lutN:lutObs.length,delay:last>=0&&TODAY>exp?TODAY-exp:0,
     stale:last>=0&&TODAY-D[last]>avg+45,min:rc.length?Math.min(...rc):null,max:rc.length?Math.max(...rc):null,
     lastLen:cyc.length?cyc[cyc.length-1]:null};
 }
@@ -217,7 +223,7 @@ function info(n){
   const L=D.length-1;
   if(ST.stale&&n>=D[L]+ST.avg)return null;
   let i=L;while(D[i]>n)i--;
-  let st=D[i],ml=+H[i].l||5,len,ov;
+  let st=D[i],ml=ST.M[i].l,len,ov;
   if(i<L){len=D[i+1]-st;ov=ST.obs[i]||ovOf(len,ml)}
   else{
     len=ST.avg;const exp=st+len;
@@ -244,7 +250,7 @@ function renderNow(){
   }
   const p=PH[i.ph],lutS=i.st+i.ov,lutE=i.st+i.len-1;
   let risk="";
-  if(i.delay){const L=ST.D.length-1,ovd=ST.D[L]+(ST.obs[L]||ovOf(ST.avg,+H[L].l||5))-1;
+  if(i.delay){const L=ST.D.length-1,ovd=ST.D[L]+(ST.obs[L]||ovOf(ST.avg,ST.M[L].l))-1;
     if(Object.entries(X.sex).some(([k,v])=>v.np&&dn(k)>=ovd-5&&dn(k)<=ovd+1))risk=" Был секс без контрацепции в фертильные дни, поэтому тест на беременность особенно стоит сделать.";}
   const nextStart=i.delay?TODAY+1:i.st+i.len;
   let ovD=i.st+i.ov-1;if(ovD<TODAY)ovD=nextStart+ovOf(ST.avg,ST.plen)-1;
@@ -254,7 +260,7 @@ function renderNow(){
   $("now").innerHTML=`<div class="nowtop"><div class="big">${mn[0]}</div><div><h2>Сегодня: ${p.name}</h2>
   <span class="pill ${p.cls}">День ${i.cd} из ${i.len}</span>${i.fert?'<span class="pill" style="border:2px dashed #e0a43c">фертильное окно</span>':""}
   <p class="muted">Луна: ${mn[1]}</p></div></div>
-  ${H.some(x=>Math.abs(dn(x.s)-TODAY)<15)?"":'<button class="primary" style="width:100%;margin-top:12px" onclick="quickStart()">Месячные начались сегодня</button>'}
+  ${(i.ph==="mens"||H.some(x=>dn(x.s)===TODAY))?"":'<button class="primary" style="width:100%;margin-top:12px" onclick="quickStart()">Месячные начались сегодня</button>'}
   ${i.delay?`<div class="warn">Задержка ${i.delay} дн. от ожидаемой даты.${i.delay>=5?" Если задержка больше 5-7 дней, сделайте тест на беременность, а при длительной задержке обратитесь к врачу.":" Цикл мог просто сдвинуться, прогноз подстроен."}${risk}</div>`:""}
   ${g?`<div class="warn" style="background:#f3edf7;color:var(--text)">${g}</div>`:""}
   <div class="facts">
@@ -298,8 +304,8 @@ function renderIns(){
 }
 function renderHist(){
   $("hist").innerHTML=[...H].reverse().map(x=>{
-    const i=H.indexOf(x),nx=H[i+1],c=nx?dn(nx.s)-dn(x.s):null;
-    return`<li><span>${fmt(dn(x.s),{day:"numeric",month:"long",year:"numeric"})}, ${x.l} дн.${c?` · цикл ${c} дн.`:""}</span><button data-i="${i}">Удалить</button></li>`}).join("");
+    const i=H.indexOf(x),nx=H[i+1],c=nx?dn(nx.s)-dn(x.s):null;const cc=c&&c>=15?` · цикл ${c} дн.`:(c?" · повторно":"");
+    return`<li><span>${fmt(dn(x.s),{day:"numeric",month:"long",year:"numeric"})}, ${x.l} дн.${cc}</span><button data-i="${i}">Удалить</button></li>`}).join("");
 }
 let view=new Date(now.getFullYear(),now.getMonth(),1);
 function render(back){
@@ -340,10 +346,9 @@ $("grid").onclick=e=>{
   let h=`<h3>${fmt(n,{day:"numeric",month:"long",year:"numeric"})}</h3><div class="muted">${mn[0]} ${mn[1]}</div>`;
   if(n<=TODAY){
     if(si>=0)h+=`<div class="muted" style="margin-top:10px">Месячные начались в этот день, около ${H[si].l} дн. Если они закончились раньше или позже, нажмите на последний день.</div><button class="ghost" id="pdel" style="width:100%;margin-top:8px">Убрать отметку о начале</button>`;
-    else if(pk>=0)h+=`<button class="primary" id="pend" style="width:100%;margin-top:12px">Месячные закончились в этот день</button>`;
-    else{const near=H.find(x=>Math.abs(dn(x.s)-n)<15);
-      h+=near?`<div class="warn">Рядом уже отмечено начало месячных: ${fmt(dn(near.s))}. Если это ошибка, сначала уберите ту отметку в «Профиль → История месячных».</div>`
-        :`<button class="primary" id="pst" style="width:100%;margin-top:12px">Месячные начались в этот день</button>`}
+    else{
+      if(pk>=0)h+=`<button class="primary" id="pend" style="width:100%;margin-top:12px">Месячные закончились в этот день</button>`;
+      h+=`<button class="${pk>=0?"ghost":"primary"}" id="pst" style="width:100%;margin-top:10px">Месячные начались в этот день</button>`}
   }
   if(i){const p=PH[i.ph];
     h+=`<div style="margin-top:12px"><span class="pill ${p.cls}">${p.name}</span><span class="pill" style="background:#f3edf7">день ${i.cd} из ${i.len}</span>${i.fert?'<span class="pill" style="border:2px dashed #e0a43c">фертильное окно</span>':""}</div>
@@ -364,7 +369,7 @@ $("grid").onclick=e=>{
   openM(h);wireClose();
   if($("pst"))$("pst").onclick=()=>{H.push({s:key,l:ST.plen||5});saveH();all();closeM()};
   if($("pdel"))$("pdel").onclick=()=>{H.splice(si,1);saveH();all();closeM()};
-  if($("pend"))$("pend").onclick=()=>{H[pk].l=clamp(n-dn(H[pk].s)+1,2,10);saveH();all();closeM()};
+  if($("pend"))$("pend").onclick=()=>{H[pk].l=clamp(n-dn(H[pk].s)+1,1,10);saveH();all();closeM()};
   if($("dx"))$("dx").onchange=()=>{$("dxp").disabled=!$("dx").checked;if(!$("dx").checked)$("dxp").checked=false};
   if($("dsave"))$("dsave").onclick=()=>{
     const v={mood:+$("dm").value||0,pain:+$("dp").value||0,sleep:+$("ds").value||0,energy:+$("de").value||0,note:$("dt").value.trim()};
@@ -420,7 +425,7 @@ $("bIcs").onclick=()=>{
   if(!ST.D.length)return openM('<p>Сначала добавьте даты месячных.</p><button class="ghost" id="close">Закрыть</button>'),wireClose();
   const L=ST.D.length-1,ev=[],avg=ST.avg;
   const add=(d,t,desc)=>{if(d>=TODAY&&!ev.some(e=>e.d===d&&e.t===t))ev.push({d,t,desc})};
-  add(ST.D[L]+(ST.obs[L]||ovOf(avg,+H[L].l||5))-1,"Овуляция","Фертильное окно, вероятность зачатия высокая");
+  add(ST.D[L]+(ST.obs[L]||ovOf(avg,ST.M[L].l))-1,"Овуляция","Фертильное окно, вероятность зачатия высокая");
   add(ST.D[L]+avg-5,"Возможное начало ПМС","Берегите силы, больше сна и магния");
   const s0=ST.delay>0?TODAY+1:ST.D[L]+avg;
   for(let k=0;k<6;k++){const s=s0+k*avg;
