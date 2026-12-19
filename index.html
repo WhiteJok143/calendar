@@ -87,6 +87,14 @@ button{font:inherit;cursor:pointer;border:0;border-radius:12px;padding:10px 16px
 .lock{position:fixed;inset:0;background:linear-gradient(160deg,#fdf4f8,#f3effb);z-index:50;display:flex;align-items:center;justify-content:center}
 .lockbox{background:#fff;border-radius:24px;padding:26px;width:min(320px,90vw);text-align:center;box-shadow:0 6px 24px rgba(150,120,180,.2)}
 .lockbox input{width:100%;text-align:center;font-size:1.4rem;letter-spacing:.4em;margin:12px 0}
+.mrow{display:flex;align-items:center;gap:8px;width:100%;text-align:left;background:#f8f4fb;margin-top:8px;padding:14px 16px;border-radius:14px;color:var(--text)}
+.mrow span{flex:1}.mrow em{font-style:normal;color:var(--muted);font-size:.85rem}.mrow i{font-style:normal;color:var(--muted);font-size:1.2rem}
+.mrow.danger{color:#b0405a;margin-top:18px}
+.shead{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}.shead h3{margin:0}
+.x{background:#f3edf7;width:36px;height:36px;padding:0;border-radius:50%;color:var(--text)}
+.opt{width:100%;text-align:left;margin-top:8px;background:#f8f4fb;border:2px solid transparent;padding:14px 16px;border-radius:14px;color:var(--text)}
+.opt.sel{border-color:var(--accent);background:#f1e9fa}
+details{margin-top:10px}summary{cursor:pointer;color:var(--accent);font-size:.92rem}
 .hide{display:none!important}
 @media(max-width:480px){.form{grid-template-columns:1fr}.nowtop .big{font-size:2.4rem}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
@@ -124,19 +132,27 @@ button{font:inherit;cursor:pointer;border:0;border-radius:12px;padding:10px 16px
 
 
 </div>
-<div class="overlay" id="setOv"><div class="modal"><h3 style="margin:0 0 12px">Профиль</h3>
-<h2 class="t" style="font-size:1rem">История месячных</h2>
-    <div class="muted" style="margin-bottom:6px">Месячные отмечаются в календаре: нажмите на первый день.</div>
+<div class="overlay" id="setOv"><div class="modal">
+  <div id="vMenu">
+    <div class="shead"><h3>Профиль</h3><button class="x" id="setClose" aria-label="Закрыть">✕</button></div>
+    <button class="mrow" id="rGoal"><span>Цель</span><em id="goalV"></em><i>›</i></button>
+    <button class="mrow" id="rHist"><span>История месячных</span><i>›</i></button>
+    <button class="mrow" id="bPin"><span>PIN-код</span><em id="pinV"></em><i>›</i></button>
+    <button class="mrow" id="bBackup"><span>Резервная копия</span><i>›</i></button>
+    <button class="mrow" id="bIcs"><span>Напоминания в календарь</span><i>›</i></button>
+    <button class="mrow" id="bShare"><span>Поделиться с партнёром</span><i>›</i></button>
+    <button class="mrow danger" id="reset"><span>Сбросить всё</span></button>
+  </div>
+  <div id="vGoal" class="hide">
+    <div class="shead"><button class="x" data-back aria-label="Назад">‹</button><h3>Цель</h3><span style="width:36px"></span></div>
+    <button class="opt" data-g="none">Просто слежу за циклом</button>
+    <button class="opt" data-g="conceive">Хочу забеременеть</button>
+    <button class="opt" data-g="avoid">Избегаю беременности</button>
+  </div>
+  <div id="vHist" class="hide">
+    <div class="shead"><button class="x" data-back aria-label="Назад">‹</button><h3>История месячных</h3><span style="width:36px"></span></div>
     <ul class="hist" id="hist"></ul>
-<h2 class="t" style="font-size:1rem;margin-top:22px">Настройки</h2>
-    <label class="muted" style="display:block">Цель
-      <select id="goal" style="width:100%;margin-top:4px"><option value="none">Просто слежу за циклом</option><option value="conceive">Хочу забеременеть</option><option value="avoid">Избегаю беременности</option></select></label>
-    <button class="ghost setb" id="bPin"></button>
-    <button class="ghost setb" id="bBackup">Резервная копия и восстановление</button>
-    <button class="ghost setb" id="bIcs">Напоминания в календарь телефона (.ics)</button>
-    <button class="ghost setb" id="bShare">Поделиться с партнёром</button>
-    <button class="ghost setb" id="reset">Сбросить всё</button>
-    <button class="primary" id="setClose" style="width:100%;margin-top:14px">Закрыть</button>
+  </div>
 </div></div>
 <div class="overlay" id="ov"><div class="modal" id="modal"></div></div>
 
@@ -223,7 +239,7 @@ const recsHtml=p=>p.recs.map(r=>`<div class="rec"><b>${r[0]}</b>${r[1]}</div>`).
 function renderNow(){
   const mn=moonOf(TODAY),i=info(TODAY);
   if(!i){
-    $("now").innerHTML=`<div class="nowtop"><div class="big">${mn[0]}</div><div><h2>Сегодня: ${mn[1]}</h2><p class="muted">${ST.stale?"Давно нет новых дат месячных. Добавьте последние, и прогноз обновится.":"Нажмите в календаре на первый день последних месячных, и программа сама определит фазу цикла и даст рекомендации. Для точности отметьте так же 3-6 прошлых циклов."}</p><button class="primary" onclick="document.getElementById('cal').scrollIntoView({behavior:'smooth'})">К календарю</button></div></div>`;
+    $("now").innerHTML=`<div class="nowtop"><div class="big">${mn[0]}</div><div><h2>Сегодня: ${mn[1]}</h2><p class="muted">${ST.stale?"Давно нет новых дат месячных. Добавьте последние, и прогноз обновится.":"Нажмите в календаре на первый день последних месячных, и программа сама определит фазу цикла и даст рекомендации. Для точности отметьте так же 3-6 прошлых циклов."}</p><button class="primary" onclick="document.getElementById('cal').scrollIntoView({behavior:'smooth'})">К календарю</button> <button class="ghost" onclick="quickStart()">Месячные начались сегодня</button></div></div>`;
     return;
   }
   const p=PH[i.ph],lutS=i.st+i.ov,lutE=i.st+i.len-1;
@@ -238,6 +254,7 @@ function renderNow(){
   $("now").innerHTML=`<div class="nowtop"><div class="big">${mn[0]}</div><div><h2>Сегодня: ${p.name}</h2>
   <span class="pill ${p.cls}">День ${i.cd} из ${i.len}</span>${i.fert?'<span class="pill" style="border:2px dashed #e0a43c">фертильное окно</span>':""}
   <p class="muted">Луна: ${mn[1]}</p></div></div>
+  ${H.some(x=>Math.abs(dn(x.s)-TODAY)<15)?"":'<button class="primary" style="width:100%;margin-top:12px" onclick="quickStart()">Месячные начались сегодня</button>'}
   ${i.delay?`<div class="warn">Задержка ${i.delay} дн. от ожидаемой даты.${i.delay>=5?" Если задержка больше 5-7 дней, сделайте тест на беременность, а при длительной задержке обратитесь к врачу.":" Цикл мог просто сдвинуться, прогноз подстроен."}${risk}</div>`:""}
   ${g?`<div class="warn" style="background:#f3edf7;color:var(--text)">${g}</div>`:""}
   <div class="facts">
@@ -301,33 +318,37 @@ function render(back){
 }
 function all(){
   ST=stats();renderNow();renderIns();renderStats();renderHist();render();
-  $("goal").value=X.goal;$("bPin").textContent=X.pin?"Убрать PIN-код":"Установить PIN-код";
+  renderGoal();$("pinV").textContent=X.pin?"включён":"выключен";
 }
 const openM=h=>{$("modal").innerHTML=h;$("ov").classList.add("open")};
 const closeM=()=>$("ov").classList.remove("open");
 const wireClose=()=>{const c=$("close");if(c)c.onclick=closeM};
 $("ov").onclick=e=>{if(e.target.id==="ov")closeM()};
-const setOpen=o=>$("setOv").classList.toggle("open",o);
+const setView=v=>{$("vMenu").classList.toggle("hide",v!=="m");$("vGoal").classList.toggle("hide",v!=="g");$("vHist").classList.toggle("hide",v!=="h")};
+const setOpen=o=>{if(o)setView("m");$("setOv").classList.toggle("open",o)};
 $("prof").onclick=()=>setOpen(true);$("setClose").onclick=()=>setOpen(false);
+$("rGoal").onclick=()=>setView("g");$("rHist").onclick=()=>setView("h");
+document.querySelectorAll("[data-back]").forEach(b=>b.onclick=()=>setView("m"));
 $("setOv").onclick=e=>{if(e.target.id==="setOv")setOpen(false)};
 
 const sel=(id,v)=>`<select id="${id}">`+["","1","2","3","4","5"].map(o=>`<option value="${o}"${String(v||"")===o?" selected":""}>${o||"-"}</option>`).join("")+"</select>";
 $("grid").onclick=e=>{
   const el=e.target.closest(".day");if(!el||el.classList.contains("empty"))return;
   const n=+el.dataset.n,mn=moonOf(n),i=info(n),key=iso(n),dg=X.diary[key]||{};
-  let h=`<h3>${fmt(n,{day:"numeric",month:"long",year:"numeric"})}</h3><div class="muted">${mn[0]} ${mn[1]}</div>`;
-  if(i){const p=PH[i.ph];
-    h+=`<div class="muted">День ${i.cd} из ${i.len}${i.delay?`, задержка ${i.delay} дн.`:""}</div><span class="pill ${p.cls}" style="margin-top:8px">${p.name}</span>
-    ${i.fert?'<span class="pill" style="border:2px dashed #e0a43c">фертильное окно</span>':""}
-    <div class="muted">Вероятность зачатия: <b>${chance(i)}</b></div><p>${p.body}</p>${recsHtml(p)}`;
-  }else h+=`<p>Для этой даты нет данных о цикле.</p>`;
   const si=H.findIndex(x=>dn(x.s)===n);let pk=-1;
   H.forEach((x,j)=>{const t=dn(x.s);if(t<n&&n-t<=9)pk=j});
+  let h=`<h3>${fmt(n,{day:"numeric",month:"long",year:"numeric"})}</h3><div class="muted">${mn[0]} ${mn[1]}</div>`;
   if(n<=TODAY){
-    if(si>=0)h+=`<div class="rec" style="margin-top:14px"><b>Месячные</b>Начались в этот день, около ${H[si].l} дн. Конец программа отметила сама, его можно уточнить, нажав на последний день.</div><button class="ghost" id="pdel">Убрать отметку о начале</button>`;
-    else if(pk>=0)h+=`<button class="primary" id="pend" style="width:100%;margin-top:14px">Месячные закончились в этот день</button>`;
-    else if(H.some(x=>Math.abs(dn(x.s)-n)<15))h+=`<p class="muted">Рядом уже есть отметка месячных, ближе чем за 15 дней.</p>`;
-    else h+=`<button class="primary" id="pst" style="width:100%;margin-top:14px">Месячные начались в этот день</button>`;
+    if(si>=0)h+=`<div class="muted" style="margin-top:10px">Месячные начались в этот день, около ${H[si].l} дн. Если они закончились раньше или позже, нажмите на последний день.</div><button class="ghost" id="pdel" style="width:100%;margin-top:8px">Убрать отметку о начале</button>`;
+    else if(pk>=0)h+=`<button class="primary" id="pend" style="width:100%;margin-top:12px">Месячные закончились в этот день</button>`;
+    else{const near=H.find(x=>Math.abs(dn(x.s)-n)<15);
+      h+=near?`<div class="warn">Рядом уже отмечено начало месячных: ${fmt(dn(near.s))}. Если это ошибка, сначала уберите ту отметку в «Профиль → История месячных».</div>`
+        :`<button class="primary" id="pst" style="width:100%;margin-top:12px">Месячные начались в этот день</button>`}
+  }
+  if(i){const p=PH[i.ph];
+    h+=`<div style="margin-top:12px"><span class="pill ${p.cls}">${p.name}</span><span class="pill" style="background:#f3edf7">день ${i.cd} из ${i.len}</span>${i.fert?'<span class="pill" style="border:2px dashed #e0a43c">фертильное окно</span>':""}</div>
+    <div class="muted">Вероятность зачатия: <b>${chance(i)}</b>${i.delay?`, задержка ${i.delay} дн.`:""}</div>
+    <details><summary>Что происходит и советы</summary><p>${p.body}</p>${recsHtml(p)}</details>`;
   }
   if(n<=TODAY){
     h+=`<h3 style="margin-top:18px">Как вы себя чувствуете</h3><div class="dgrid">
@@ -353,11 +374,13 @@ $("grid").onclick=e=>{
     saveX();all();closeM();
   };
 };
-
 $("hist").onclick=e=>{const b=e.target.closest("button");if(!b)return;H.splice(+b.dataset.i,1);saveH();all()};
 $("prev").onclick=()=>{view.setMonth(view.getMonth()-1);render(true)};
 $("next").onclick=()=>{view.setMonth(view.getMonth()+1);render()};
-$("goal").onchange=()=>{X.goal=$("goal").value;saveX();renderNow()};
+const GL={none:"Просто слежу",conceive:"Хочу забеременеть",avoid:"Избегаю беременности"};
+function renderGoal(){$("goalV").textContent=GL[X.goal]||"";document.querySelectorAll("#vGoal [data-g]").forEach(b=>b.classList.toggle("sel",b.dataset.g===X.goal))}
+document.querySelectorAll("#vGoal [data-g]").forEach(b=>b.onclick=()=>{X.goal=b.dataset.g;saveX();renderGoal();renderNow();setView("m")});
+function quickStart(){H.push({s:iso(TODAY),l:ST.plen||5});saveH();all()}
 $("reset").onclick=()=>{if(confirm("Удалить все данные: даты, дневник, настройки?")){H=[];X={diary:{},sex:{},lh:[],goal:"none",pin:""};localStorage.removeItem(KEY);localStorage.removeItem(XK);all()}};
 
 const copyFrom=(btn,ta)=>{const t=$(ta);t.select();
