@@ -64,6 +64,7 @@ button{font:inherit;cursor:pointer;border:0;border-radius:12px;padding:10px 16px
 .day:hover{transform:scale(1.06)}
 .day.empty{background:none;pointer-events:none}
 .day .moon{position:absolute;top:2px;right:3px;font-size:.62rem;line-height:1}
+.day .hrt{position:absolute;bottom:1px;left:3px;font-size:.6rem;line-height:1;color:#d9568a}
 .day .dot{position:absolute;bottom:3px;width:5px;height:5px;border-radius:50%;background:var(--text);opacity:.55}
 .mens{background:var(--mens)}.pred{background:var(--pred)}.foll{background:var(--foll)}.ovul{background:var(--ovul)}.lut{background:var(--lut)}
 .day.fert{border:2px dashed #e0a43c}
@@ -112,6 +113,7 @@ button{font:inherit;cursor:pointer;border:0;border-radius:12px;padding:10px 16px
       <span><i style="background:var(--ovul)"></i>Овуляция</span>
       <span><i style="background:var(--lut)"></i>Лютеиновая</span>
       <span><i class="f"></i>Фертильное окно</span>
+      <span><b style="color:#d9568a;font-size:.8rem;line-height:1">♥</b>Был секс</span>
       <span><b style="width:6px;height:6px;border-radius:50%;background:var(--text);opacity:.55;display:inline-block"></b>Запись в дневнике</span>
     </div>
     <p class="muted" style="margin-top:12px">Нажмите на день, чтобы увидеть описание и записать самочувствие.</p>
@@ -120,8 +122,10 @@ button{font:inherit;cursor:pointer;border:0;border-radius:12px;padding:10px 16px
   <div class="card"><h2 class="t">Мои закономерности</h2><div id="ins"></div></div>
   <div class="card"><h2 class="t">Мои циклы</h2><div id="stats"></div></div>
 
-  <div class="card" id="add">
-    <h2 class="t">Даты месячных</h2>
+
+</div>
+<div class="overlay" id="setOv"><div class="modal"><h3 style="margin:0 0 12px">Профиль</h3>
+<h2 class="t" style="font-size:1rem">Даты месячных</h2>
     <div class="form">
       <label>Первый день месячных<input type="date" id="sd"></label>
       <label>Сколько дней шли<input type="number" id="sl" min="2" max="10" value="5"></label>
@@ -129,10 +133,7 @@ button{font:inherit;cursor:pointer;border:0;border-radius:12px;padding:10px 16px
       <div class="btns"><button class="primary" id="addb">Добавить</button></div>
     </div>
     <ul class="hist" id="hist"></ul>
-  </div>
-
-</div>
-<div class="overlay" id="setOv"><div class="modal"><h3 style="margin-bottom:10px">Профиль и настройки</h3>
+<h2 class="t" style="font-size:1rem;margin-top:22px">Настройки</h2>
     <label class="muted" style="display:block">Цель
       <select id="goal" style="width:100%;margin-top:4px"><option value="none">Просто слежу за циклом</option><option value="conceive">Хочу забеременеть</option><option value="avoid">Избегаю беременности</option></select></label>
     <button class="ghost setb" id="bPin"></button>
@@ -167,7 +168,7 @@ const PH={
 };
 const PHN={mens:"месячные",foll:"фолликулярная фаза",ovul:"овуляция",lut:"ранняя лютеиновая фаза",late:"поздняя лютеиновая фаза (ПМС)"};
 const KEY="cycleCalendarV2",XK="cycleExtraV1",$=id=>document.getElementById(id);
-let H=[],X={diary:{},lh:[],goal:"none",pin:""};
+let H=[],X={diary:{},sex:{},lh:[],goal:"none",pin:""};
 try{H=JSON.parse(localStorage.getItem(KEY))||[]}catch(e){}
 try{X=Object.assign(X,JSON.parse(localStorage.getItem(XK))||{})}catch(e){}
 const dn=s=>{const[a,b,c]=s.split("-").map(Number);return Date.UTC(a,b-1,c)/DAY};
@@ -227,10 +228,13 @@ const recsHtml=p=>p.recs.map(r=>`<div class="rec"><b>${r[0]}</b>${r[1]}</div>`).
 function renderNow(){
   const mn=moonOf(TODAY),i=info(TODAY);
   if(!i){
-    $("now").innerHTML=`<div class="nowtop"><div class="big">${mn[0]}</div><div><h2>Сегодня: ${mn[1]}</h2><p class="muted">${ST.stale?"Давно нет новых дат месячных. Добавьте последние, и прогноз обновится.":"Добавьте дату начала последних месячных, и программа сама определит фазу цикла и даст рекомендации."}</p><button class="primary" onclick="document.getElementById('add').scrollIntoView({behavior:'smooth'})">Добавить дату</button></div></div>`;
+    $("now").innerHTML=`<div class="nowtop"><div class="big">${mn[0]}</div><div><h2>Сегодня: ${mn[1]}</h2><p class="muted">${ST.stale?"Давно нет новых дат месячных. Добавьте последние, и прогноз обновится.":"Добавьте дату начала последних месячных, и программа сама определит фазу цикла и даст рекомендации."}</p><button class="primary" onclick="document.getElementById('prof').click()">Добавить дату</button></div></div>`;
     return;
   }
   const p=PH[i.ph],lutS=i.st+i.ov,lutE=i.st+i.len-1;
+  let risk="";
+  if(i.delay){const L=ST.D.length-1,ovd=ST.D[L]+(ST.obs[L]||ovOf(ST.avg,+H[L].l||5))-1;
+    if(Object.entries(X.sex).some(([k,v])=>v.np&&dn(k)>=ovd-5&&dn(k)<=ovd+1))risk=" Был секс без контрацепции в фертильные дни, поэтому тест на беременность особенно стоит сделать.";}
   const nextStart=i.delay?TODAY+1:i.st+i.len;
   let ovD=i.st+i.ov-1;if(ovD<TODAY)ovD=nextStart+ovOf(ST.avg,ST.plen)-1;
   let g="";
@@ -239,7 +243,7 @@ function renderNow(){
   $("now").innerHTML=`<div class="nowtop"><div class="big">${mn[0]}</div><div><h2>Сегодня: ${p.name}</h2>
   <span class="pill ${p.cls}">День ${i.cd} из ${i.len}</span>${i.fert?'<span class="pill" style="border:2px dashed #e0a43c">фертильное окно</span>':""}
   <p class="muted">Луна: ${mn[1]}</p></div></div>
-  ${i.delay?`<div class="warn">Задержка ${i.delay} дн. от ожидаемой даты.${i.delay>=5?" Если задержка больше 5-7 дней, сделайте тест на беременность, а при длительной задержке обратитесь к врачу.":" Цикл мог просто сдвинуться, прогноз подстроен."}</div>`:""}
+  ${i.delay?`<div class="warn">Задержка ${i.delay} дн. от ожидаемой даты.${i.delay>=5?" Если задержка больше 5-7 дней, сделайте тест на беременность, а при длительной задержке обратитесь к врачу.":" Цикл мог просто сдвинуться, прогноз подстроен."}${risk}</div>`:""}
   ${g?`<div class="warn" style="background:#f3edf7;color:var(--text)">${g}</div>`:""}
   <div class="facts">
    <div>Вероятность зачатия<b>${chance(i)}</b></div>
@@ -296,7 +300,7 @@ function render(back){
     const n=Date.UTC(y,m,d)/DAY,i=info(n);
     let c="";if(i){c=(i.ph==="mens"&&i.future)?"pred":PH[i.ph].cls;if(i.fert)c+=" fert"}
     if(n===TODAY)c+=" today";
-    h+=`<div class="day ${c}" data-n="${n}">${d}<span class="moon">${moonOf(n)[0]}</span>${X.diary[iso(n)]||X.lh.includes(iso(n))?'<span class="dot"></span>':""}</div>`;
+    h+=`<div class="day ${c}" data-n="${n}">${d}<span class="moon">${moonOf(n)[0]}</span>${X.diary[iso(n)]||X.lh.includes(iso(n))?'<span class="dot"></span>':""}${X.sex[iso(n)]?'<span class="hrt">♥</span>':""}</div>`;
   }
   g.innerHTML=h;
 }
@@ -328,14 +332,18 @@ $("grid").onclick=e=>{
     <label>Сон (5 - отличный)${sel("ds",dg.sleep)}</label><label>Энергия (5 - много)${sel("de",dg.energy)}</label></div>
     <input type="text" id="dt" placeholder="Заметка" value="${(dg.note||"").replace(/"/g,"&quot;")}" style="width:100%;margin-top:8px">
     <label class="muted" style="display:flex;gap:8px;margin-top:10px;align-items:center"><input type="checkbox" id="dl"${X.lh.includes(key)?" checked":""}> Положительный тест на овуляцию</label>
+    <label class="muted" style="display:flex;gap:8px;margin-top:8px;align-items:center"><input type="checkbox" id="dx"${X.sex[key]?" checked":""}> Был секс</label>
+    <label class="muted" style="display:flex;gap:8px;margin:6px 0 0 24px;align-items:center"><input type="checkbox" id="dxp"${X.sex[key]&&X.sex[key].np?" checked":""}${X.sex[key]?"":" disabled"}> Без контрацепции</label>
     <button class="primary" id="dsave">Сохранить запись</button>`;
   }
   h+='<button class="ghost" id="close">Закрыть</button>';
   openM(h);wireClose();
+  if($("dx"))$("dx").onchange=()=>{$("dxp").disabled=!$("dx").checked;if(!$("dx").checked)$("dxp").checked=false};
   if($("dsave"))$("dsave").onclick=()=>{
     const v={mood:+$("dm").value||0,pain:+$("dp").value||0,sleep:+$("ds").value||0,energy:+$("de").value||0,note:$("dt").value.trim()};
     if(v.mood||v.pain||v.sleep||v.energy||v.note)X.diary[key]=v;else delete X.diary[key];
     const has=X.lh.includes(key);if($("dl").checked&&!has)X.lh.push(key);if(!$("dl").checked&&has)X.lh=X.lh.filter(x=>x!==key);
+    if($("dx").checked)X.sex[key]={np:$("dxp").checked};else delete X.sex[key];
     saveX();all();closeM();
   };
 };
@@ -353,7 +361,7 @@ $("hist").onclick=e=>{const b=e.target.closest("button");if(!b)return;H.splice(+
 $("prev").onclick=()=>{view.setMonth(view.getMonth()-1);render(true)};
 $("next").onclick=()=>{view.setMonth(view.getMonth()+1);render()};
 $("goal").onchange=()=>{X.goal=$("goal").value;saveX();renderNow()};
-$("reset").onclick=()=>{if(confirm("Удалить все данные: даты, дневник, настройки?")){H=[];X={diary:{},lh:[],goal:"none",pin:""};localStorage.removeItem(KEY);localStorage.removeItem(XK);all()}};
+$("reset").onclick=()=>{if(confirm("Удалить все данные: даты, дневник, настройки?")){H=[];X={diary:{},sex:{},lh:[],goal:"none",pin:""};localStorage.removeItem(KEY);localStorage.removeItem(XK);all()}};
 
 const copyFrom=(btn,ta)=>{const t=$(ta);t.select();
   (navigator.clipboard?navigator.clipboard.writeText(t.value):Promise.reject()).catch(()=>document.execCommand("copy")).then(()=>btn.textContent="Скопировано ✔")};
@@ -367,7 +375,7 @@ function restore(txt){
     try{o=JSON.parse(txt)}catch(e){o=JSON.parse(decodeURIComponent(escape(atob(txt))))}
     if(!o||!Array.isArray(o.h)||!o.h.every(x=>/^\d{4}-\d{2}-\d{2}$/.test(x.s)))throw 0;
     H=o.h.map(x=>({s:x.s,l:clamp(+x.l||5,2,10)}));
-    X=Object.assign({diary:{},lh:[],goal:"none",pin:X.pin},o.x||{});X.pin=X.pin||"";
+    X=Object.assign({diary:{},sex:{},lh:[],goal:"none",pin:X.pin},o.x||{});X.pin=X.pin||"";
     saveH();saveX();all();return true;
   }catch(e){return false}
 }
