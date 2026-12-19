@@ -47,8 +47,8 @@ button.ghost{background:#eef3fa;color:var(--text)}
   <h1>Как поддержать сегодня</h1>
   <div class="card hide" id="imp">
     <h2 class="t">Данные от неё</h2>
-    <p class="muted">Попросите её нажать «Поделиться с партнёром» в своей версии и отправить вам код. Вставьте его сюда.</p>
-    <textarea id="code" placeholder="Вставьте код"></textarea>
+    <p class="muted">Попросите её нажать «Поделиться с партнёром» в своей версии и отправить вам ссылку или код. Вставьте её сюда.</p>
+    <textarea id="code" placeholder="Вставьте ссылку или код"></textarea>
     <div class="msg" id="msg"></div>
     <button id="load">Загрузить</button>
   </div>
@@ -96,16 +96,22 @@ const dn=s=>{const[a,b,c]=s.split("-").map(Number);return Date.UTC(a,b-1,c)/DAY}
 const n0=new Date(),TODAY=Date.UTC(n0.getFullYear(),n0.getMonth(),n0.getDate())/DAY;
 const fmt=(n,o)=>new Date(n*DAY).toLocaleDateString("ru-RU",Object.assign({timeZone:"UTC"},o||{day:"numeric",month:"long"}));
 function stats(){
-  const D=H.map(x=>dn(x.s)),cyc=[];for(let i=0;i<D.length-1;i++)cyc.push(D[i+1]-D[i]);
-  const rc=cyc.slice(-6),pl=H.slice(-6).map(x=>+x.l||5),mean=a=>a.reduce((x,y)=>x+y,0)/a.length;
-  return{D,avg:rc.length?Math.round(mean(rc)):28,plen:Math.round(mean(pl.length?pl:[5]))};
+  const M=merged(),D=M.map(x=>x.s),cyc=[];for(let i=0;i<D.length-1;i++)cyc.push(D[i+1]-D[i]);
+  const rc=cyc.slice(-6),pl=M.slice(-6).map(x=>x.l),mean=a=>a.reduce((x,y)=>x+y,0)/a.length;
+  return{D,M,avg:rc.length?Math.round(mean(rc)):28,plen:Math.round(mean(pl.length?pl:[5]))};
+}
+function merged(){
+  const M=[];
+  H.forEach(x=>{const s=dn(x.s),l=+x.l||5,e=s+l-1,p=M[M.length-1];
+    if(p&&s-p.s<15){p.e=Math.max(p.e,e);p.l=p.e-p.s+1}else M.push({s,l,e})});
+  return M;
 }
 let ST;
 const ovOf=(len,ml)=>Math.max(len-LUT,ml+1);
 function info(n){
   const D=ST.D;if(!D.length||n<D[0])return null;
   let i=D.length-1;while(D[i]>n)i--;
-  let st=D[i],ml=+H[i].l||5,len;
+  let st=D[i],ml=ST.M[i].l,len;
   if(i<D.length-1)len=D[i+1]-st;else{len=ST.avg;const k=Math.floor((n-st)/len);if(k>0){st+=k*len;ml=ST.plen}}
   const cd=n-st+1,ov=ovOf(len,ml);
   return{cd,len,ov,ml,st,ph:cd<=ml?"mens":cd<ov?"foll":cd===ov?"ovul":(cd>len-5?"late":"lut")};
@@ -135,7 +141,7 @@ function evs(){
 function chart(){
   const D=ST.D,last=D.length-1,rows=[];
   for(let i=Math.max(0,last-5);i<=last;i++){
-    const len=i<last?D[i+1]-D[i]:ST.avg;rows.push({st:D[i],len,ml:+H[i].l||5,p:false});
+    const len=i<last?D[i+1]-D[i]:ST.avg;rows.push({st:D[i],len,ml:ST.M[i].l,p:false});
   }
   rows.push({st:D[last]+ST.avg,len:ST.avg,ml:ST.plen,p:true});
   const mx=Math.max(...rows.map(r=>r.len));
@@ -153,7 +159,8 @@ function show(){
 }
 function importCode(c){
   try{
-    const o=JSON.parse(atob(c.trim()));
+    c=c.trim();if(c.includes("#d="))c=decodeURIComponent(c.split("#d=")[1]);
+    const o=JSON.parse(atob(c));
     if(!o||!Array.isArray(o.h)||!o.h.length||!o.h.every(x=>/^\d{4}-\d{2}-\d{2}$/.test(x.s)))throw 0;
     H=o.h.map(x=>({s:x.s,l:Math.min(10,Math.max(2,+x.l||5))})).sort((a,b)=>dn(a.s)-dn(b.s));
     localStorage.setItem(KEY,JSON.stringify(H));LUT=Math.min(16,Math.max(10,+o.lut||14));localStorage.setItem("cycleHimLut",LUT);return true;
@@ -161,10 +168,11 @@ function importCode(c){
 }
 $("load").onclick=()=>{
   if(importCode($("code").value)){$("msg").style.display="none";$("code").value="";show()}
-  else{$("msg").textContent="Код не подошёл. Скопируйте его целиком из её приложения.";$("msg").style.display="block"}
+  else{$("msg").textContent="Не подошло. Скопируйте ссылку целиком из её приложения.";$("msg").style.display="block"}
 };
 $("upd").onclick=()=>{$("imp").classList.remove("hide");$("imp").scrollIntoView({behavior:"smooth"})};
 const h=location.hash.match(/#d=(.+)/);if(h){importCode(decodeURIComponent(h[1]));history.replaceState(null,"",location.pathname)}
+document.addEventListener("visibilitychange",()=>{if(!document.hidden&&Date.UTC(new Date().getFullYear(),new Date().getMonth(),new Date().getDate())/DAY!==TODAY)location.reload()});
 show();
 if("serviceWorker" in navigator&&/^https?:/.test(location.protocol))navigator.serviceWorker.register("sw.js").catch(()=>{});
 </script>
