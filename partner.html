@@ -102,13 +102,20 @@ function stats(){
 }
 function merged(){
   const M=[];
-  H.forEach(x=>{const s=dn(x.s),l=+x.l||5,e=s+l-1,p=M[M.length-1];
-    if(p&&s-p.s<15){p.e=Math.max(p.e,e);p.l=p.e-p.s+1}else M.push({s,l,e})});
+  H.forEach(x=>{const s=dn(x.s),l=+x.l||5,p=M[M.length-1];
+    if(p&&s-p.s<15)p.iv.push([s,s+l-1]);else M.push({s,iv:[[s,s+l-1]]})});
+  M.forEach(p=>{p.iv.sort((a,b)=>a[0]-b[0]);let cnt=0,end=-1e9;
+    p.iv.forEach(([a,b])=>{if(b>end){cnt+=b-Math.max(a,end+1)+1;end=b}});p.l=Math.max(1,cnt)});
   return M;
 }
 let ST;
 const ovOf=(len,ml)=>Math.max(len-LUT,ml+1);
-function info(n){
+const marked=n=>H.some(x=>{const s=dn(x.s);return n>=s&&n<s+(+x.l||5)});
+function info(n){const i=infoBase(n);if(!i)return i;const mk=marked(n);
+  if(i.ph!=="mens"&&mk){i.ph="mens"}
+  else if(i.ph==="mens"&&!mk&&n<=TODAY)i.ph="foll";
+  return i}
+function infoBase(n){
   const D=ST.D;if(!D.length||n<D[0])return null;
   let i=D.length-1;while(D[i]>n)i--;
   let st=D[i],ml=ST.M[i].l,len;
