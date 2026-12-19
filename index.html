@@ -95,6 +95,7 @@ button{font:inherit;cursor:pointer;border:0;border-radius:12px;padding:10px 16px
 .opt{width:100%;text-align:left;margin-top:8px;background:#f8f4fb;border:2px solid transparent;padding:14px 16px;border-radius:14px;color:var(--text)}
 .opt.sel{border-color:var(--accent);background:#f1e9fa}
 details{margin-top:10px}summary{cursor:pointer;color:var(--accent);font-size:.92rem}
+.hadd{display:flex;gap:8px;align-items:center}.hadd input[type=date]{flex:1;min-width:0}.hadd input[type=number]{width:60px}
 .hide{display:none!important}
 @media(max-width:480px){.form{grid-template-columns:1fr}.nowtop .big{font-size:2.4rem}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
@@ -151,6 +152,8 @@ details{margin-top:10px}summary{cursor:pointer;color:var(--accent);font-size:.92
   </div>
   <div id="vHist" class="hide">
     <div class="shead"><button class="x" data-back aria-label="Назад">‹</button><h3>История месячных</h3><span style="width:36px"></span></div>
+    <div class="hadd"><input type="date" id="hd"><input type="number" id="hl" min="1" max="10" value="5" aria-label="Дней"><span class="muted">дн.</span><button class="primary" id="hadd" style="flex:none;padding:10px 14px">Добавить</button></div>
+    <div class="msg" id="hmsg" style="grid-column:auto"></div>
     <ul class="hist" id="hist"></ul>
   </div>
 </div></div>
@@ -194,8 +197,10 @@ const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
 
 function merged(){
   const M=[];
-  H.forEach(x=>{const s=dn(x.s),l=+x.l||5,e=s+l-1,p=M[M.length-1];
-    if(p&&s-p.s<15){p.e=Math.max(p.e,e);p.l=p.e-p.s+1}else M.push({s,l,e})});
+  H.forEach(x=>{const s=dn(x.s),l=+x.l||5,p=M[M.length-1];
+    if(p&&s-p.s<15)p.iv.push([s,s+l-1]);else M.push({s,iv:[[s,s+l-1]]})});
+  M.forEach(p=>{p.iv.sort((a,b)=>a[0]-b[0]);let cnt=0,end=-1e9;
+    p.iv.forEach(([a,b])=>{if(b>end){cnt+=b-Math.max(a,end+1)+1;end=b}});p.l=Math.max(1,cnt)});
   return M;
 }
 let ST;
@@ -218,7 +223,7 @@ function stats(){
 }
 const ovOf=(len,ml)=>Math.max(len-ST.lut,ml+1);
 
-function info(n){
+function infoBase(n){
   const D=ST.D;if(!D.length||n<D[0])return null;
   const L=D.length-1;
   if(ST.stale&&n>=D[L]+ST.avg)return null;
@@ -235,6 +240,11 @@ function info(n){
   const cd=n-st+1;
   return{cd,len,ov,ml,st,ph:cd<=ml?"mens":cd<ov?"foll":cd===ov?"ovul":(cd>len-5?"late":"lut"),fert:cd>=ov-5&&cd<=ov+1,future:n>TODAY};
 }
+const marked=n=>H.some(x=>{const s=dn(x.s);return n>=s&&n<s+(+x.l||5)});
+function info(n){const i=infoBase(n);if(!i)return i;const mk=marked(n);
+  if(i.ph!=="mens"&&mk){i.ph="mens";i.fert=false}
+  else if(i.ph==="mens"&&!mk&&n<=TODAY)i.ph="foll";
+  return i}
 function chance(i){
   if(i.ph==="mens")return"низкая";
   const d=i.cd-i.ov;
@@ -260,7 +270,7 @@ function renderNow(){
   $("now").innerHTML=`<div class="nowtop"><div class="big">${mn[0]}</div><div><h2>Сегодня: ${p.name}</h2>
   <span class="pill ${p.cls}">День ${i.cd} из ${i.len}</span>${i.fert?'<span class="pill" style="border:2px dashed #e0a43c">фертильное окно</span>':""}
   <p class="muted">Луна: ${mn[1]}</p></div></div>
-  ${(i.ph==="mens"||H.some(x=>dn(x.s)===TODAY))?"":'<button class="primary" style="width:100%;margin-top:12px" onclick="quickStart()">Месячные начались сегодня</button>'}
+  ${marked(TODAY)?"":'<button class="primary" style="width:100%;margin-top:12px" onclick="quickStart()">Месячные начались сегодня</button>'}
   ${i.delay?`<div class="warn">Задержка ${i.delay} дн. от ожидаемой даты.${i.delay>=5?" Если задержка больше 5-7 дней, сделайте тест на беременность, а при длительной задержке обратитесь к врачу.":" Цикл мог просто сдвинуться, прогноз подстроен."}${risk}</div>`:""}
   ${g?`<div class="warn" style="background:#f3edf7;color:var(--text)">${g}</div>`:""}
   <div class="facts">
@@ -347,8 +357,9 @@ $("grid").onclick=e=>{
   if(n<=TODAY){
     if(si>=0)h+=`<div class="muted" style="margin-top:10px">Месячные начались в этот день, около ${H[si].l} дн. Если они закончились раньше или позже, нажмите на последний день.</div><button class="ghost" id="pdel" style="width:100%;margin-top:8px">Убрать отметку о начале</button>`;
     else{
-      if(pk>=0)h+=`<button class="primary" id="pend" style="width:100%;margin-top:12px">Месячные закончились в этот день</button>`;
-      h+=`<button class="${pk>=0?"ghost":"primary"}" id="pst" style="width:100%;margin-top:10px">Месячные начались в этот день</button>`}
+      const inM=pk>=0&&n<dn(H[pk].s)+(+H[pk].l||5);
+      if(pk>=0)h+=`<button class="${inM?"primary":"ghost"}" id="pend" style="width:100%;margin-top:12px">Месячные закончились в этот день</button>`;
+      h+=`<button class="${pk>=0&&inM?"ghost":"primary"}" id="pst" style="width:100%;margin-top:10px">Месячные начались в этот день</button>`}
   }
   if(i){const p=PH[i.ph];
     h+=`<div style="margin-top:12px"><span class="pill ${p.cls}">${p.name}</span><span class="pill" style="background:#f3edf7">день ${i.cd} из ${i.len}</span>${i.fert?'<span class="pill" style="border:2px dashed #e0a43c">фертильное окно</span>':""}</div>
@@ -378,6 +389,12 @@ $("grid").onclick=e=>{
     if($("dx").checked)X.sex[key]={np:$("dxp").checked};else delete X.sex[key];
     saveX();all();closeM();
   };
+};
+$("hadd").onclick=()=>{
+  const s=$("hd").value,l=clamp(+$("hl").value||5,1,10),m=$("hmsg"),bad=t=>{m.textContent=t;m.style.display="block"};
+  if(!s)return bad("Выберите дату.");if(dn(s)>TODAY)return bad("Дата не может быть в будущем.");
+  m.style.display="none";const e=H.find(x=>x.s===s);if(e)e.l=l;else H.push({s,l});
+  saveH();$("hd").value="";all();
 };
 $("hist").onclick=e=>{const b=e.target.closest("button");if(!b)return;H.splice(+b.dataset.i,1);saveH();all()};
 $("prev").onclick=()=>{view.setMonth(view.getMonth()-1);render(true)};
